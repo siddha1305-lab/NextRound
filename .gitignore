@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 .take-home-token
 node_modules/
 __pycache__/
