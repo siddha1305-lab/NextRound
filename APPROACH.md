@@ -27,6 +27,8 @@ Given the environment in current tech industry, I feel this would be very useful
 
 **Cut line at practice generation.** The shipped slice is capture → editable extraction → skill model with pattern callouts → grounded drill generation. That is the full loop, demoable end to end. Pre-round briefing and calibration are designed but not built (see below).
 
+**A minimum-input gate at capture, not a follow-up interrogation after extraction.** Once extraction was live, a bad pattern showed up fast: dumps with real signal would honestly come back with several fields `not_stated` (per FR2.2's grounding rule), and the review screen — however accurately it labeled those gaps — started to feel like the app was cross-examining the user for more detail every time. That's the opposite of the product's thesis (minimize time-to-capture). The fix isn't to relax grounding, that rule doesn't bend — it's to stop truly-thin dumps ("went well") before they ever reach the model, with a lightweight minimum-length nudge at capture (FR1.4), and otherwise let the review screen show whatever could honestly be extracted without treating gaps as something owed. Tradeoff: any fixed length cutoff is a blunt instrument — it'll occasionally block a terse-but-complete dump or admit a padded-but-empty one. The direction (nudge once, upfront, never twice) is the part that matters more than the exact number.
+
 ## What I intentionally left out
 
 Auth and multi-user support. Calendar or email integration to auto-detect interviews. Any "chat with your debriefs" panel — the brief warns against chat bolted on, and it fails the improvement test. Mock-interview mode, which is a different product and a scope killer. Voice capture, per the tradeoff above. Pre-round briefing and self-prediction calibration, which are the most distinctive features on the roadmap but need multiple rounds of data to shine and were the right thing to sacrifice for a polished core loop.
@@ -37,7 +39,7 @@ Auth and multi-user support. Calendar or email integration to auto-detect interv
 
 **Taxonomy mapping is the weakest model call.** Two dumps describing the same underlying weakness in different words must land on the same node. When the mapping misses, a pattern silently fails to surface — a false negative the user never sees. More debriefs and a tighter taxonomy help; an eval set of real dumps is the proper fix.
 
-**Vague dumps degrade the whole chain.** The extraction handles them honestly ("not stated"), but honest-and-empty debriefs feed an empty skill model. The app can prompt for one or two targeted follow-ups at capture time; I kept v1 to a single dump to protect capture speed.
+**Vague dumps degrade the whole chain.** The extraction handles them honestly ("not stated"), but honest-and-empty debriefs feed an empty skill model. v1's mitigation is deliberately light: the FR1.4 minimum-length gate catches true zero-signal dumps ("went well") before they reach extraction, without turning capture into a multi-question follow-up flow — the moment capture feels like a form, the time-to-capture thesis breaks, so a dump that clears the gate is never asked for more.
 
 **Latency stacking.** Extraction plus taxonomy mapping plus drill generation are separate model calls. Each is fast enough alone; a slow provider day makes the save-debrief moment feel heavy. Streaming the extraction into the edit view is the mitigation I would do first.
 

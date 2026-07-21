@@ -22,12 +22,14 @@ An interview coach that turns post-round brain-dumps into a living model of your
 - **FR1.1** User can create a debrief entry with a single free-text brain-dump. Only required metadata: company and round type, both suggestible from past entries.
 - **FR1.2** Capture screen is reachable in one tap/click from home. No other fields block saving.
 - **FR1.3** *(Stretch)* Voice input transcribed to text before extraction.
+- **FR1.4** Save is gated on a minimum dump length (~25 words / ~150-200 characters, tunable). Below that, the save button stays disabled and the UI nudges for more detail, inline, before the dump is ever sent to the model. This is the only place the product asks for more input — see FR2.5.
 
 ### FR2 — Extraction
 - **FR2.1** System extracts from the dump: questions asked, per-question self-assessed performance, interviewer signals, topics touched, things not covered.
 - **FR2.2** Every field the model cannot ground in the dump is explicitly `null` / marked "not stated" — never inferred or invented. **This is the load-bearing requirement; violations are bugs.**
 - **FR2.3** User can edit any extracted field before saving. The corrected version is what feeds all downstream features.
 - **FR2.4** Extraction returns a valid object conforming to the schema below even on vague or one-line input — graceful degradation (sparse but honest), never an error or confabulation.
+- **FR2.5** The review screen never treats null/`not_stated` fields or `uncertain` entries as something the user owes an answer to. They render as plain, editable, informational — not a follow-up form. FR1.4's capture gate is the only friction the product adds; once a dump is saved, extraction shows whatever could honestly be grounded and stops there. Asking for more, twice, is worse than a sparse debrief.
 
 ### FR3 — Skill model
 - **FR3.1** Extracted topics map onto the fixed skill taxonomy below. The mapper may only choose existing node IDs; if nothing fits, it assigns `other` with the free-text topic preserved.
@@ -53,7 +55,7 @@ An interview coach that turns post-round brain-dumps into a living model of your
 ## Non-Functional Requirements
 
 - **NFR1** Extraction completes in ≤ ~10s with a visible progress state; stream into the edit view if feasible.
-- **NFR2** A garbage or one-line dump produces a sparse-but-honest debrief, never a crash or invented content.
+- **NFR2** A garbage or short-but-above-the-FR1.4-minimum dump produces a sparse-but-honest debrief, never a crash or invented content.
 - **NFR3** Runs in a fresh Linux container: `docker compose up` brings up the whole app; `.env` holds `ANTHROPIC_API_KEY`.
 - **NFR4** Model errors (timeout, malformed JSON, rate limit) surface as a retry affordance; the user's raw dump is never lost.
 
@@ -130,10 +132,11 @@ Scoring: each debrief contributes evidence per node (weak = −, okay = 0, stron
 ## Test Cases (minimum)
 
 1. **Detailed dump** (multi-question, mixed signals) → full extraction, correct taxonomy mapping.
-2. **Vague dump** ("it went okay, the graph one was rough") → sparse extraction, `uncertain` populated, nothing invented.
-3. **One-liner** → valid schema, nearly all null.
-4. **Repeat weakness across two companies** → pattern callout fires on the shared node.
-5. **Drill generation from a probed weakness** → drill references the original scenario and includes the follow-up.
+2. **Vague dump** ("It went okay, I think — the graph one was rough and I fumbled through it without really explaining my approach well, and honestly I can't remember much else about how the rest of the round went or what else they asked, just kind of a blur at this point.") → clears the FR1.4 minimum, sparse extraction, `uncertain` populated, nothing invented.
+3. **Short low-detail dump** (e.g. "The coding round didn't go great overall, I was pretty nervous the whole time and I don't think I explained my thinking very clearly, but I honestly don't remember the specifics of what was actually asked at this point.") → clears the FR1.4 minimum, valid schema, nearly all null, reviewed without any follow-up prompt beyond the normal editable form.
+4. **Sub-minimum dump** ("went well") → blocked at capture (FR1.4), never reaches the model, inline nudge for more detail.
+5. **Repeat weakness across two companies** → pattern callout fires on the shared node.
+6. **Drill generation from a probed weakness** → drill references the original scenario and includes the follow-up.
 
 ---
 

@@ -5,6 +5,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.db import init_db
+from app.routers import debriefs, drills, extraction, skills
 
 
 @asynccontextmanager
@@ -24,6 +25,10 @@ def health() -> dict:
 
 
 app.include_router(api)
+app.include_router(debriefs.router)
+app.include_router(extraction.router)
+app.include_router(skills.router)
+app.include_router(drills.router)
 
 # In production the Docker build copies the built React app here; FastAPI serves
 # it directly so the whole app is one container/one process (see plan's stack decision).

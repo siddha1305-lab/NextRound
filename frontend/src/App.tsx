@@ -1,35 +1,53 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import Home from './pages/Home'
+import Capture from './pages/Capture'
+import ExtractReview from './pages/ExtractReview'
+import DebriefDetail from './pages/DebriefDetail'
+import Drills from './pages/Drills'
 
-type HealthState = 'checking' | 'ok' | 'error'
+type View =
+  | { name: 'home' }
+  | { name: 'capture' }
+  | { name: 'review'; id: number }
+  | { name: 'detail'; id: number }
+  | { name: 'drills' }
 
 function App() {
-  const [health, setHealth] = useState<HealthState>('checking')
+  const [view, setView] = useState<View>({ name: 'home' })
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((data) => setHealth(data.status === 'ok' ? 'ok' : 'error'))
-      .catch(() => setHealth('error'))
-  }, [])
+  if (view.name === 'capture') {
+    return (
+      <Capture
+        onSaved={(id) => setView({ name: 'review', id })}
+        onCancel={() => setView({ name: 'home' })}
+      />
+    )
+  }
+
+  if (view.name === 'review') {
+    return (
+      <ExtractReview
+        id={view.id}
+        onDone={() => setView({ name: 'home' })}
+        onCancel={() => setView({ name: 'home' })}
+      />
+    )
+  }
+
+  if (view.name === 'detail') {
+    return <DebriefDetail id={view.id} onBack={() => setView({ name: 'home' })} />
+  }
+
+  if (view.name === 'drills') {
+    return <Drills onBack={() => setView({ name: 'home' })} />
+  }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-white text-neutral-900">
-      <h1 className="text-2xl font-medium">NextRound</h1>
-      <p className="text-sm text-neutral-500">
-        backend:{' '}
-        <span
-          className={
-            health === 'ok'
-              ? 'text-emerald-600'
-              : health === 'error'
-                ? 'text-red-600'
-                : 'text-neutral-400'
-          }
-        >
-          {health}
-        </span>
-      </p>
-    </div>
+    <Home
+      onNewDebrief={() => setView({ name: 'capture' })}
+      onSelectDebrief={(id) => setView({ name: 'detail', id })}
+      onOpenDrills={() => setView({ name: 'drills' })}
+    />
   )
 }
 
